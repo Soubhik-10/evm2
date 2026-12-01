@@ -206,13 +206,8 @@ pub trait Host<T: EvmTypesHost> {
         None
     }
 
-    /// Reads protocol signature metadata.
-    fn frame_signature_param(&self, _index: Word, _param: Word) -> Option<Word> {
-        None
-    }
-
-    /// Reads an arbitrary application signature witness.
-    fn frame_signature_bytes(&self, _index: Word) -> Option<Bytes> {
+    /// Reads the key, verifier, or encoded message of a proof frame.
+    fn frame_proof_param(&self, _index: Word, _param: Word) -> Option<Word> {
         None
     }
 
@@ -252,7 +247,13 @@ pub trait Host<T: EvmTypesHost> {
         None
     }
 
-    /// Adopts another account's code, charging the opcode's dynamic gas.
+    /// Rejects adoption outside the account's own code before accessing its source.
+    fn check_code_adoption(&mut self, _message: &Message<T>) -> Result<(), HostError> {
+        Err(InstrStop::OpcodeNotFound.into())
+    }
+
+    /// Records another account's code for deferred adoption, charging dynamic gas.
+    /// Call [`Self::check_code_adoption`] first with the executing message.
     fn set_code_from(
         &mut self,
         _contract: &Address,

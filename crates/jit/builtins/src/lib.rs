@@ -994,10 +994,12 @@ pub unsafe fn __revmc_builtin_setcodefrom<T: EvmTypesHost>(
     source: &mut EvmWord,
 ) -> BuiltinResult {
     require_non_staticcall(ecx)?;
+    let message = ecx.message();
     let destination = ecx.message().destination;
     let address = source.to_address();
     // SAFETY: The context exclusively owns the interpreter borrow; its gas is stored separately.
     let interpreter = unsafe { ecx.interpreter.as_mut() };
+    interpreter.host().check_code_adoption(message).map_err(|error| interpreter.fail(error))?;
     let adopted = interpreter
         .host()
         .set_code_from(&destination, &address, &mut ecx.gas)
@@ -1132,10 +1134,9 @@ mod abi {
         __revmc_builtin_txparam(ecx: &mut EvmContext<'_, '_, '_, T>, param: &mut EvmWord) -> BuiltinResult;
         __revmc_builtin_framedataload(ecx: &mut EvmContext<'_, '_, '_, T>, sp: &mut [EvmWord; 2]) -> BuiltinResult;
         __revmc_builtin_frameparam(ecx: &mut EvmContext<'_, '_, '_, T>, sp: &mut [EvmWord; 2]) -> BuiltinResult;
-        __revmc_builtin_sigparam(ecx: &mut EvmContext<'_, '_, '_, T>, sp: &mut [EvmWord; 2]) -> BuiltinResult;
+        __revmc_builtin_proofparam(ecx: &mut EvmContext<'_, '_, '_, T>, sp: &mut [EvmWord; 2]) -> BuiltinResult;
         __revmc_builtin_txtrace(ecx: &mut EvmContext<'_, '_, '_, T>, sp: &mut [EvmWord; 2]) -> BuiltinResult;
         __revmc_builtin_framedatacopy(ecx: &mut EvmContext<'_, '_, '_, T>, sp: &mut [EvmWord; 4]) -> BuiltinResult;
-        __revmc_builtin_sigdatacopy(ecx: &mut EvmContext<'_, '_, '_, T>, sp: &mut [EvmWord; 4]) -> BuiltinResult;
         __revmc_builtin_eventdatacopy(ecx: &mut EvmContext<'_, '_, '_, T>, sp: &mut [EvmWord; 4]) -> BuiltinResult;
     }
 }
